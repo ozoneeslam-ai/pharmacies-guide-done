@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل المناطق والصيدليات (الكويت)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            /* Gradient-led palette (last/latest gradient theme) */
+            --grad-main: linear-gradient(135deg, #4f46e5 0%, #06b6d4 52%, #10b981 100%);
+            --grad-hero: linear-gradient(125deg, #1e1b4b 0%, #0f172a 38%, #0b4f6c 76%, #0d9488 100%);
+            --grad-accent: linear-gradient(90deg, #6366f1, #06b6d4, #10b981);
+            --grad-soft: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(6, 182, 212, 0.14), rgba(16, 185, 129, 0.12));
+
+            --primary: #3730a3;
+            --cyan: #0891b2;
+            --mint: #059669;
+            --danger: #dc2626;
+            --bg: #f3f6fb;
+            --surface: rgba(255, 255, 255, 0.94);
+            --card: #ffffff;
+            --ink: #0f172a;
+            --muted: #526071;
+            --line: #e2e8f0;
+            --radius-xl: 24px;
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --shadow-hero: 0 24px 60px -15px rgba(30, 27, 75, 0.38);
+            --shadow-card: 0 12px 30px -12px rgba(79, 70, 229, 0.14);
+            --shadow-hover: 0 22px 44px -14px rgba(13, 148, 136, 0.25);
+        }
+
+        body.dark {
+            --grad-hero: linear-gradient(125deg, #090d24 0%, #111827 40%, #0c4a6e 80%, #065f46 100%);
+            --primary: #a5b4fc;
+            --cyan: #67e8f9;
+            --mint: #6ee7b7;
+            --bg: #070d19;
+            --surface: rgba(15, 23, 42, 0.94);
+            --card: #111c30;
+            --ink: #f1f5f9;
+            --muted: #94a3b8;
+            --line: #23334d;
+            --shadow-card: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
+            --shadow-hover: 0 24px 48px -14px rgba(0, 0, 0, 0.72);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.65;
+            min-height: 100vh;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            background: var(--grad-hero);
+            color: #ffffff;
+            padding: 2.5rem 1.25rem 5.2rem;
+            box-shadow: var(--shadow-hero);
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: -35%;
+            background:
+                radial-gradient(circle at 82% 24%, rgba(6, 182, 212, 0.32), transparent 45%),
+                radial-gradient(circle at 18% 82%, rgba(99, 102, 241, 0.32), transparent 45%),
+                radial-gradient(circle at 55% 60%, rgba(16, 185, 129, 0.2), transparent 45%);
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            position: relative;
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.85rem;
+        }
+
+        .hero-top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.65rem;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.26);
+            padding: 0.45rem 1.05rem;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.92rem;
+        }
+
+        .brand-mark {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: var(--grad-main);
+            display: grid;
+            place-items: center;
+            position: relative;
+        }
+
+        .brand-mark::before, .brand-mark::after {
+            content: "";
+            position: absolute;
+            background: #ffffff;
+            border-radius: 2px;
+        }
+        .brand-mark::before { width: 12px; height: 4px; }
+        .brand-mark::after { width: 4px; height: 12px; }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            padding: 0.48rem 1rem;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .hero h1 { font-size: clamp(1.6rem, 3.3vw, 2.5rem); font-weight: 900; }
+        .hero p { max-width: 740px; color: rgba(255, 255, 255, 0.9); }
+
+        .kpi-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.45rem; }
+        .kpi-chip {
+            background: rgba(255, 255, 255, 0.13);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            padding: 0.38rem 1rem;
+            border-radius: 999px;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 1.1rem 4rem; }
+
+        .dock {
+            margin-top: -3.1rem;
+            position: relative;
+            z-index: 20;
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            padding: 1.25rem;
+            box-shadow: var(--shadow-card);
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr auto;
+            gap: 0.85rem;
+            align-items: center;
+        }
+
+        .input, .select {
+            width: 100%;
+            padding: 0.78rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            font-size: 0.94rem;
+            outline: none;
+        }
+
+        .input:focus, .select:focus {
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.16);
+        }
+
+        .result-counter {
+            background: var(--grad-soft);
+            color: var(--primary);
+            border: 1px solid rgba(79, 70, 229, 0.22);
+            padding: 0.76rem 1.1rem;
+            border-radius: var(--radius-md);
+            font-weight: 800;
+            font-size: 0.88rem;
+            white-space: nowrap;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px dashed var(--line);
+        }
+
+        .t-btn {
+            padding: 0.56rem 1rem;
+            border-radius: var(--radius-md);
+            border: none;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .t-btn:hover { transform: translateY(-1px); opacity: 0.96; }
+        .t-btn-grad { background: var(--grad-main); color: #fff; }
+        .t-btn-soft { background: var(--grad-soft); color: var(--primary); }
+        .t-btn-ghost { background: var(--line); color: var(--ink); }
+
+        #fileInput { display: none; }
+
+        .status-banner {
+            width: 100%;
+            margin-top: 0.45rem;
+            padding: 0.65rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 700;
+            display: none;
+        }
+        .status-banner.ok { display: block; background: #dcfce7; color: #14532d; }
+        .status-banner.err { display: block; background: #fee2e2; color: #7f1d1d; }
+
+        .pills { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 1.35rem 0; }
+        .pill {
+            border: 1.5px solid var(--line);
+            background: var(--card);
+            color: var(--muted);
+            padding: 0.5rem 1.15rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pill.active {
+            background: var(--grad-main);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .card {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            padding: 1.35rem;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; left: 0;
+            height: 4px;
+            background: var(--grad-accent);
+        }
+
+        .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .area-title { font-size: 1.22rem; font-weight: 900; }
+        .area-sub { font-size: 0.84rem; color: var(--muted); font-weight: 700; }
+
+        .badge {
+            background: var(--grad-soft);
+            color: var(--primary);
+            padding: 0.22rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .card-tools { display: flex; gap: 0.35rem; flex-shrink: 0; }
+        .icon-btn {
+            border: 1px solid var(--line);
+            background: var(--bg);
+            color: var(--ink);
+            padding: 0.24rem 0.55rem;
+            border-radius: 9px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .icon-btn.del { color: var(--danger); border-color: rgba(220, 38, 38, 0.25); }
+
+        .pharmacy-box {
+            background: rgba(15, 23, 42, 0.03);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: 0.85rem;
+            margin-bottom: 0.95rem;
+            display: grid;
+            gap: 0.38rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+        body.dark .pharmacy-box { background: rgba(255, 255, 255, 0.03); }
+        .pharmacy-box strong { color: var(--ink); }
+
+        .gov-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(6, 182, 212, 0.18));
+            border: 1px solid rgba(79, 70, 229, 0.35);
+            color: var(--primary);
+            padding: 0.22rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .branch-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.16));
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: var(--mint);
+            padding: 0.25rem 0.7rem;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 0.9rem;
+        }
+
+        .branch-num-pill {
+            background: var(--grad-main);
+            color: #ffffff;
+            padding: 0.08rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 900;
+        }
+
+        .phone-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .phone-box {
+            display: inline-flex;
+            align-items: center;
+            background: var(--grad-soft);
+            border: 1px solid rgba(79, 70, 229, 0.22);
+            color: var(--ink);
+            padding: 0.16rem 0.72rem;
+            border-radius: 8px;
+            font-weight: 900;
+            direction: ltr;
+            font-size: 0.9rem;
+            letter-spacing: 0.03em;
+        }
+
+        .copy-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            background: var(--card);
+            color: var(--cyan);
+            padding: 0.22rem 0.65rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .copy-btn:hover {
+            background: var(--grad-main);
+            color: #ffffff;
+            border-color: transparent;
+        }
+        .copy-btn.copied {
+            background: #10b981;
+            color: #ffffff;
+            border-color: transparent;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.55rem;
+            padding-top: 0.85rem;
+            border-top: 1px dashed var(--line);
+        }
+
+        .act {
+            text-align: center;
+            text-decoration: none;
+            padding: 0.58rem 0.5rem;
+            border-radius: var(--radius-md);
+            font-size: 0.86rem;
+            font-weight: 800;
+        }
+        .act-call { background: var(--grad-main); color: #fff; }
+        .act-wa { background: rgba(16, 185, 129, 0.16); color: var(--mint); }
+        .act-map { background: var(--grad-soft); color: var(--primary); }
+        .act.disabled { background: var(--line); color: var(--muted); pointer-events: none; }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 12, 20, 0.65);
+            backdrop-filter: blur(5px);
+            display: none;
+            place-items: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+        .modal-backdrop.open { display: grid; }
+
+        .modal {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-hover);
+            display: grid;
+            gap: 0.9rem;
+        }
+        .modal h3 { font-size: 1.2rem; font-weight: 900; }
+        .field { display: grid; gap: 0.3rem; }
+        .field label { font-size: 0.85rem; font-weight: 800; color: var(--muted); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+
+        .empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3.5rem 1.25rem;
+            background: var(--card);
+            border: 1px dashed var(--line);
+            border-radius: var(--radius-xl);
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        @media (max-width: 820px) {
+            .filter-row { grid-template-columns: 1fr; }
+            .result-counter { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="hero">
+        <div class="hero-inner">
+            <div class="hero-top-bar">
+                <div class="brand-pill">
+                    <span class="brand-mark" aria-hidden="true"></span>
+                    <span>دليل المناطق — الكويت</span>
+                </div>
+                <button type="button" class="theme-toggle" id="themeToggle">الوضع الليلي</button>
+            </div>
+            <h1>دليل المناطق والصيدليات المرتب حسب المنطقة</h1>
+            <p>كل بطاقة تمثل منطقة توصيل مرتبة أبجدياً مع الصيدلية المسؤولة ورقم الهاتف وأزرار الاتصال والواتساب والخريطة.</p>
+            <div class="kpi-strip">
+                <div class="kpi-chip" id="kpiAreas">0 منطقة</div>
+                <div class="kpi-chip" id="kpiBranches">10 فروع</div>
+                <div class="kpi-chip">6 محافظات</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="dock">
+            <div class="filter-row">
+                <input type="text" id="searchInput" class="input" placeholder="ابحث بالمنطقة (عربي/إنجليزي)، اسم الصيدلية، المحافظة، أو رقم الهاتف...">
+                <select id="branchFilter" class="select">
+                    <option value="all">جميع الصيدليات</option>
+                </select>
+                <div class="result-counter" id="resultsCount">0 مناطق</div>
+            </div>
+
+            <div class="toolbar">
+                <button type="button" class="t-btn t-btn-grad" id="addAreaBtn">+ إضافة منطقة جديدة</button>
+                <button type="button" class="t-btn t-btn-soft" id="addBranchBtn">+ إضافة صيدلية جديدة</button>
+                <button type="button" class="t-btn t-btn-ghost" id="importBtn">استيراد Excel / JSON</button>
+                <button type="button" class="t-btn t-btn-soft" id="exportExcelBtn">تصدير Excel</button>
+                <button type="button" class="t-btn t-btn-ghost" id="resetBtn">استعادة الافتراضي</button>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.json">
+                <div id="statusBanner" class="status-banner"></div>
+            </div>
+        </section>
+
+        <nav class="pills" id="govPills" aria-label="تصفية حسب المحافظة">
+            <button type="button" class="pill active" data-gov="all">الكل</button>
+            <button type="button" class="pill" data-gov="العاصمة">العاصمة</button>
+            <button type="button" class="pill" data-gov="حولي">حولي</button>
+            <button type="button" class="pill" data-gov="الفروانية">الفروانية</button>
+            <button type="button" class="pill" data-gov="مبارك الكبير">مبارك الكبير</button>
+            <button type="button" class="pill" data-gov="الأحمدي">الأحمدي</button>
+            <button type="button" class="pill" data-gov="الجهراء">الجهراء</button>
+        </nav>
+
+        <section class="grid" id="grid"></section>
+    </main>
+
+    <!-- Modal: Add / Edit Area -->
+    <div class="modal-backdrop" id="areaModal">
+        <div class="modal">
+            <h3 id="areaModalTitle">إضافة منطقة جديدة</h3>
+            <div class="field">
+                <label>اسم المنطقة (عربي)</label>
+                <input type="text" id="aAr" class="input" placeholder="مثال: السالمية">
+            </div>
+            <div class="field">
+                <label>اسم المنطقة (إنجليزي)</label>
+                <input type="text" id="aEn" class="input" placeholder="Salmiya">
+            </div>
+            <div class="field">
+                <label>المحافظة</label>
+                <select id="aGov" class="select">
+                    <option value="العاصمة">العاصمة</option>
+                    <option value="حولي">حولي</option>
+                    <option value="الفروانية">الفروانية</option>
+                    <option value="مبارك الكبير">مبارك الكبير</option>
+                    <option value="الأحمدي">الأحمدي</option>
+                    <option value="الجهراء">الجهراء</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>الصيدلية المسؤولة</label>
+                <select id="aBranch" class="select"></select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="t-btn t-btn-ghost" id="closeAreaModal">إلغاء</button>
+                <button type="button" class="t-btn t-btn-grad" id="saveAreaBtn">حفظ المنطقة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add Pharmacy -->
+    <div class="modal-backdrop" id="branchModal">
+        <div class="modal">
+            <h3>إضافة صيدلية جديدة</h3>
+            <div class="field">
+                <label>اسم الصيدلية</label>
+                <input type="text" id="bName" class="input" placeholder="مثال: السالمية (11)">
+            </div>
+            <div class="field">
+                <label>المحافظة الرئيسية</label>
+                <select id="bGov" class="select">
+                    <option value="العاصمة">العاصمة</option>
+                    <option value="حولي">حولي</option>
+                    <option value="الفروانية">الفروانية</option>
+                    <option value="مبارك الكبير">مبارك الكبير</option>
+                    <option value="الأحمدي">الأحمدي</option>
+                    <option value="الجهراء">الجهراء</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>رقم الهاتف (الكويت)</label>
+                <input type="text" id="bPhone" class="input" placeholder="94193888">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="t-btn t-btn-ghost" id="closeBranchModal">إلغاء</button>
+                <button type="button" class="t-btn t-btn-grad" id="saveBranchBtn">حفظ الصيدلية</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'areas_directory_grad_v1';
+        const THEME_KEY = 'areas_theme_grad_v1';
+        const defaultPharmacies = [
+        {
+                "id": "1",
+                "name": "الجهراء القديمة (1)",
+                "governorate": "الجهراء",
+                "phone": "96594193888",
+                "whatsapp": "96594193888",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "محافظة الجهراء — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Jahra,Kuwait",
+                "areas": [
+                        {
+                                "ar": "أمغرة",
+                                "en": "Amghara",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "النعيم",
+                                "en": "Naeem",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "القصر",
+                                "en": "Qasr",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الواحة",
+                                "en": "Waha",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "تيماء",
+                                "en": "Taima",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "النسيم",
+                                "en": "Nasseem",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "العيون",
+                                "en": "Oyoun",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "القيصرية",
+                                "en": "Qaisariya",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "العبدلي",
+                                "en": "Abdali",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الجهراء القديمة",
+                                "en": "Old Jahra",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الجهراء الجديدة",
+                                "en": "New Jahra",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "كاظمة",
+                                "en": "Kazma",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "مدينة سعد العبدالله",
+                                "en": "Saad Al-Abdullah City",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "السالمي",
+                                "en": "Salmi",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "المطلاع",
+                                "en": "Mutlaa",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "مدينة الحرير",
+                                "en": "Silk City",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "كبد",
+                                "en": "Kabd",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الروضتين",
+                                "en": "Raudhatain",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الصبية",
+                                "en": "Sabiya",
+                                "gov": "الجهراء"
+                        }
+                ]
+        },
+        {
+                "id": "2",
+                "name": "السالمية (2)",
+                "governorate": "حولي",
+                "phone": "96590944762",
+                "whatsapp": "96590944762",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "السالمية وحولي والعاصمة — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Salmiya,Kuwait",
+                "areas": [
+                        {
+                                "ar": "مدينة الكويت",
+                                "en": "Kuwait City",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "دسمان",
+                                "en": "Dasman",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الشرق",
+                                "en": "Sharq",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "المرقاب",
+                                "en": "Mirqab",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الصوابر",
+                                "en": "Sawaber",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "القبلة",
+                                "en": "Qibla",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الصالحية",
+                                "en": "Salhiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الوطية",
+                                "en": "Watiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "بنيد القار",
+                                "en": "Bneid Al-Gar",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الدسمة",
+                                "en": "Dasma",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الدعية",
+                                "en": "Daiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "ميدان حولي",
+                                "en": "Maidan Hawalli",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "السالمية",
+                                "en": "Salmiya",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الرميثية",
+                                "en": "Rumaithiya",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "البدع",
+                                "en": "Bida",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "النقرة",
+                                "en": "Nuqra",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "سلوى",
+                                "en": "Salwa",
+                                "gov": "حولي"
+                        }
+                ]
+        },
+        {
+                "id": "3",
+                "name": "صباح السالم (3)",
+                "governorate": "مبارك الكبير",
+                "phone": "96594774326",
+                "whatsapp": "96594774326",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "مبارك الكبير وحولي والأحمدي — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Sabah+Al+Salem,Kuwait",
+                "areas": [
+                        {
+                                "ar": "المقوع",
+                                "en": "Mugwa",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "صبحان",
+                                "en": "Sabhan",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "ضاحية مبارك الكبير",
+                                "en": "Mubarak Al-Kabeer",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "الفنيطيس",
+                                "en": "Funaitees",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "أبو الحصانية",
+                                "en": "Abu Al-Hasaniya",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "الظهر",
+                                "en": "Dhaher",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "وره",
+                                "en": "Wara",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "قصور",
+                                "en": "Qusour",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "جنوب السرة",
+                                "en": "South Surra",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "ضاحية صباح السالم",
+                                "en": "Sabah Al-Salem",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "المسيلة",
+                                "en": "Messila",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "المسائل",
+                                "en": "Masayel",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "العدان",
+                                "en": "Adan",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "قرين",
+                                "en": "Qurain",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "بيان",
+                                "en": "Bayan",
+                                "gov": "حولي"
+                        }
+                ]
+        },
+        {
+                "id": "4",
+                "name": "القيصرية (4)",
+                "governorate": "الجهراء",
+                "phone": "96594401803",
+                "whatsapp": "96594401803",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "محافظة الجهراء — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Qaisariya,Jahra,Kuwait",
+                "areas": [
+                        {
+                                "ar": "أمغرة",
+                                "en": "Amghara",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "النعيم",
+                                "en": "Naeem",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "القصر",
+                                "en": "Qasr",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الواحة",
+                                "en": "Waha",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "تيماء",
+                                "en": "Taima",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "النسيم",
+                                "en": "Nasseem",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "العيون",
+                                "en": "Oyoun",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "القيصرية",
+                                "en": "Qaisariya",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "العبدلي",
+                                "en": "Abdali",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الجهراء القديمة",
+                                "en": "Old Jahra",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الجهراء الجديدة",
+                                "en": "New Jahra",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "كاظمة",
+                                "en": "Kazma",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "مدينة سعد العبدالله",
+                                "en": "Saad Al-Abdullah City",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "السالمي",
+                                "en": "Salmi",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "المطلاع",
+                                "en": "Mutlaa",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "مدينة الحرير",
+                                "en": "Silk City",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "كبد",
+                                "en": "Kabd",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الروضتين",
+                                "en": "Raudhatain",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الصبية",
+                                "en": "Sabiya",
+                                "gov": "الجهراء"
+                        }
+                ]
+        },
+        {
+                "id": "5",
+                "name": "صليبيخات (5)",
+                "governorate": "العاصمة",
+                "phone": "96594401703",
+                "whatsapp": "96594401703",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "العاصمة والجهراء والفروانية — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Sulaibikhat,Kuwait",
+                "areas": [
+                        {
+                                "ar": "شاليهات الدوحة",
+                                "en": "Doha Chalets",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الدوحة",
+                                "en": "Doha",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الصليبيخات",
+                                "en": "Sulaibikhat",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "النهضة",
+                                "en": "Nahda",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "القيروان",
+                                "en": "Qairawan",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "شمال غرب الصليبيخات",
+                                "en": "North West Sulaibikhat",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "أبرق خيطان",
+                                "en": "Abraq Khaitan",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الضجيج",
+                                "en": "Dajeej",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الصليبية",
+                                "en": "Sulaibiya",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الشويخ",
+                                "en": "Shuwaikh",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "العباسية",
+                                "en": "Abbasiya",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "غرناطة",
+                                "en": "Granada",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "مدينة جابر الأحمد",
+                                "en": "Jaber Al-Ahmad City",
+                                "gov": "العاصمة"
+                        }
+                ]
+        },
+        {
+                "id": "6",
+                "name": "العقيلة (6)",
+                "governorate": "الأحمدي",
+                "phone": "96597626847",
+                "whatsapp": "96597626847",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "الأحمدي ومبارك الكبير — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Egaila,Kuwait",
+                "areas": [
+                        {
+                                "ar": "مستشفى العدان",
+                                "en": "Adan Hospital",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "العقيلة",
+                                "en": "Egaila",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "ضاحية جابر العلي",
+                                "en": "Jaber Al-Ali",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "ضاحية فهد الأحمد",
+                                "en": "Fahad Al-Ahmad",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "هدية",
+                                "en": "Hadiya",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الشعيبة",
+                                "en": "Shuaiba",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "ميناء عبدالله",
+                                "en": "Mina Abdullah",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "أبو فطيرة",
+                                "en": "Abu Futaira",
+                                "gov": "مبارك الكبير"
+                        },
+                        {
+                                "ar": "جنوب الصباحية",
+                                "en": "South Sabahiya",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الفنطاس",
+                                "en": "Fintas",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "المهبولة",
+                                "en": "Mahboula",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الرقة",
+                                "en": "Riqqa",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "أبو حليفة",
+                                "en": "Abu Halifa",
+                                "gov": "الأحمدي"
+                        }
+                ]
+        },
+        {
+                "id": "7",
+                "name": "الفتوح (7)",
+                "governorate": "الفروانية",
+                "phone": "96597554972",
+                "whatsapp": "96597554972",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "الفروانية وحولي والجهراء — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Farwaniya,Kuwait",
+                "areas": [
+                        {
+                                "ar": "مول الأفنيوز",
+                                "en": "The Avenues Mall",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "مطار الكويت",
+                                "en": "Airport",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "العارضية",
+                                "en": "Al-Ardiya",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "ضاحية صباح الناصر",
+                                "en": "Sabah Al-Nasser",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الفردوس",
+                                "en": "Al-Firdous",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الفروانية",
+                                "en": "Farwaniya",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "خيطان",
+                                "en": "Khaitan",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "خيطان الجديدة",
+                                "en": "New Khaitan",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الأندلس",
+                                "en": "Andalus",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "إشبيلية",
+                                "en": "Ishbiliya",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "جليب الشيوخ",
+                                "en": "Jleeb Al-Shuyoukh",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "العمرية",
+                                "en": "Omariya",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "العارضية الصناعية",
+                                "en": "Ardiya Industrial",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الري",
+                                "en": "Rai",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الرقعي",
+                                "en": "Riggae",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الري الصناعية",
+                                "en": "Rai Industrial",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "ضاحية عبدالله المبارك",
+                                "en": "Abdullah Al-Mubarak",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "ضاحية غرب عبدالله المبارك",
+                                "en": "West Abdullah Al-Mubarak",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الرحاب",
+                                "en": "Rehab",
+                                "gov": "الفروانية"
+                        },
+                        {
+                                "ar": "الصليبية مشتركة",
+                                "en": "Sulaibiya Joint",
+                                "gov": "الجهراء"
+                        },
+                        {
+                                "ar": "الرابية",
+                                "en": "Rabiya",
+                                "gov": "الفروانية"
+                        }
+                ]
+        },
+        {
+                "id": "8",
+                "name": "المستقبل (8)",
+                "governorate": "الأحمدي",
+                "phone": "96597645201",
+                "whatsapp": "96597645201",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "محافظة الأحمدي — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Fahaheel,Kuwait",
+                "areas": [
+                        {
+                                "ar": "الفحيحيل",
+                                "en": "Fahaheel",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "جنوب صباح الأحمد",
+                                "en": "South Sabah Al-Ahmad",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "صباح الأحمد البحرية",
+                                "en": "Sabah Al-Ahmad Sea City",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الخيران",
+                                "en": "Khairan",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "بنيدر",
+                                "en": "Bnaider",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الجليعة",
+                                "en": "Julaia'a",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الأحمدي",
+                                "en": "Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "جنوب الأحمدي",
+                                "en": "South Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "شرق الأحمدي",
+                                "en": "East Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "شمال الأحمدي",
+                                "en": "North Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "غرب الأحمدي",
+                                "en": "West Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "وسط الأحمدي",
+                                "en": "Central Ahmadi",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الويصب",
+                                "en": "Wuwaisib",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الوفرة",
+                                "en": "Wafra",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الزور",
+                                "en": "Zour",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "الصباحية",
+                                "en": "Sabahiya",
+                                "gov": "الأحمدي"
+                        },
+                        {
+                                "ar": "المنقف",
+                                "en": "Mangaf",
+                                "gov": "الأحمدي"
+                        }
+                ]
+        },
+        {
+                "id": "9",
+                "name": "النجوى (9)",
+                "governorate": "العاصمة",
+                "phone": "96597634161",
+                "whatsapp": "96597634161",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "العاصمة وحولي — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Jabriya,Kuwait",
+                "areas": [
+                        {
+                                "ar": "الجابرية",
+                                "en": "Jabriya",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الشعب",
+                                "en": "Shaab",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "حولي",
+                                "en": "Hawalli",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الروضة",
+                                "en": "Rawda",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "اليرموك",
+                                "en": "Yarmouk",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "قرطبة",
+                                "en": "Qortuba",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "السرة",
+                                "en": "Surra",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الشامية",
+                                "en": "Shamiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "القادسية",
+                                "en": "Qadsiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "ضاحية عبد الله السالم",
+                                "en": "Abdullah Al-Salem",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "كيفان",
+                                "en": "Kaifan",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "المنصورية",
+                                "en": "Mansouriya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "النزهة",
+                                "en": "Nuzha",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "مشرف",
+                                "en": "Mishref",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "غرب مشرف",
+                                "en": "West Mishref",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الزهراء",
+                                "en": "Zahra",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الصديق",
+                                "en": "Siddiq",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "حطين",
+                                "en": "Hateen",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "السلام",
+                                "en": "Salam",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الشهداء",
+                                "en": "Shuhada",
+                                "gov": "حولي"
+                        },
+                        {
+                                "ar": "الفيحاء",
+                                "en": "Faiha",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "العديلية",
+                                "en": "Adailiya",
+                                "gov": "العاصمة"
+                        },
+                        {
+                                "ar": "الخالدية",
+                                "en": "Khaldiya",
+                                "gov": "العاصمة"
+                        }
+                ]
+        },
+        {
+                "id": "10",
+                "name": "ليال (10)",
+                "governorate": "الجهراء",
+                "phone": "96598529492",
+                "whatsapp": "96598529492",
+                "hours": "التوصيل متاح",
+                "is24h": false,
+                "address": "محافظة الجهراء — توزيع مناطق التوصيل",
+                "mapUrl": "https://maps.google.com/?q=Saad+Al+Abdullah,Kuwait",
+                "areas": [
+                        {
+                                "ar": "مدينة سعد العبدالله",
+                                "en": "Saad Al-Abdullah",
+                                "gov": "الجهراء"
+                        }
+                ]
+        }
+];
+
+        function normalizeKuwaitPhone(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('965')) return digits;
+            if (digits.length === 8) return '965' + digits;
+            return digits;
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(defaultPharmacies));
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(pharmacies));
+            populateSelects();
+            updateKpis();
+            render();
+        }
+
+        let pharmacies = loadData();
+        let currentGov = 'all';
+        let editingAreaRef = null; // { branchId, areaIndex }
+
+        const grid = document.getElementById('grid');
+        const searchInput = document.getElementById('searchInput');
+        const branchFilter = document.getElementById('branchFilter');
+        const aBranchSelect = document.getElementById('aBranch');
+        const resultsCount = document.getElementById('resultsCount');
+        const kpiAreas = document.getElementById('kpiAreas');
+        const kpiBranches = document.getElementById('kpiBranches');
+        const pills = document.querySelectorAll('.pill');
+        const statusBanner = document.getElementById('statusBanner');
+
+        function setStatus(msg, ok) {
+            statusBanner.textContent = msg;
+            statusBanner.className = `status-banner ${ok ? 'ok' : 'err'}`;
+            setTimeout(() => { statusBanner.className = 'status-banner'; }, 5000);
+        }
+
+        function applyTheme(dark) {
+            document.body.classList.toggle('dark', dark);
+            document.getElementById('themeToggle').textContent = dark ? 'الوضع النهاري' : 'الوضع الليلي';
+            localStorage.setItem(THEME_KEY, dark ? '1' : '0');
+        }
+        applyTheme(localStorage.getItem(THEME_KEY) === '1');
+        document.getElementById('themeToggle').addEventListener('click', () =>
+            applyTheme(!document.body.classList.contains('dark'))
+        );
+
+        function populateSelects() {
+            const prev = branchFilter.value;
+            const opts = pharmacies.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            branchFilter.innerHTML = `<option value="all">جميع الصيدليات (${pharmacies.length})</option>` + opts;
+            if ([...branchFilter.options].some(o => o.value === prev)) branchFilter.value = prev;
+            aBranchSelect.innerHTML = opts;
+        }
+
+        function getFlatAreasSorted() {
+            const list = [];
+            pharmacies.forEach(b => {
+                (b.areas || []).forEach((a, idx) => {
+                    list.push({
+                        branchId: b.id,
+                        branchName: b.name,
+                        phone: b.phone || '',
+                        whatsapp: b.whatsapp || b.phone || '',
+                        mapUrl: b.mapUrl || `https://maps.google.com/?q=${encodeURIComponent(a.ar + ', Kuwait')}`,
+                        areaIndex: idx,
+                        ar: a.ar,
+                        en: a.en || a.ar,
+                        gov: a.gov || b.governorate
+                    });
+                });
+            });
+            return list.sort((x, y) => x.ar.localeCompare(y.ar, 'ar'));
+        }
+
+        function updateKpis() {
+            const totalAreas = pharmacies.reduce((s, b) => s + (b.areas ? b.areas.length : 0), 0);
+            kpiAreas.textContent = `${totalAreas} منطقة`;
+            kpiBranches.textContent = `${pharmacies.length} فروع`;
+        }
+
+        function render() {
+            const q = searchInput.value.trim().toLowerCase();
+            const selBranch = branchFilter.value;
+
+            const rows = getFlatAreasSorted().filter(item => {
+                if (selBranch !== 'all' && item.branchId !== selBranch) return false;
+                if (currentGov !== 'all' && item.gov !== currentGov) return false;
+                if (!q) return true;
+                return (
+                    item.ar.toLowerCase().includes(q) ||
+                    item.en.toLowerCase().includes(q) ||
+                    item.gov.toLowerCase().includes(q) ||
+                    item.branchName.toLowerCase().includes(q) ||
+                    String(item.phone).includes(q)
+                );
+            });
+
+            resultsCount.textContent = `${rows.length} منطقة`;
+
+            if (!rows.length) {
+                grid.innerHTML = `<div class="empty">لا توجد مناطق مطابقة لبحثك حالياً.</div>`;
+                return;
+            }
+
+            grid.innerHTML = rows.map(item => {
+                const phoneFull = normalizeKuwaitPhone(item.phone);
+                const waFull = normalizeKuwaitPhone(item.whatsapp || phoneFull);
+                const localPhone = phoneFull.startsWith('965') ? phoneFull.slice(3) : phoneFull;
+                const phoneText = localPhone || 'غير محدد';
+
+                const match = String(item.branchName || '').match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                const branchLabel = match ? match[1].trim() : item.branchName;
+                const branchNum = match ? match[2].trim() : item.branchId;
+
+                return `
+                    <article class="card">
+                        <div>
+                            <div class="card-top">
+                                <div>
+                                    <h2 class="area-title">${item.ar}</h2>
+                                    <div class="area-sub">${item.en}</div>
+                                </div>
+                                <div class="card-tools">
+                                    <span class="gov-highlight">المحافظة: ${item.gov}</span>
+                                    <button type="button" class="icon-btn" onclick="openAreaModal('${item.branchId}', ${item.areaIndex})">تعديل</button>
+                                    <button type="button" class="icon-btn del" onclick="deleteArea('${item.branchId}', ${item.areaIndex})">حذف</button>
+                                </div>
+                            </div>
+                            <div class="pharmacy-box">
+                                <div class="phone-row">
+                                    <span><strong>الفرع:</strong></span>
+                                    <span class="branch-highlight">
+                                        <span>${branchLabel}</span>
+                                        <span class="branch-num-pill">فرع #${branchNum}</span>
+                                    </span>
+                                </div>
+                                <div class="phone-row">
+                                    <span><strong>رقم الهاتف:</strong> <span class="phone-box">${phoneText}</span></span>
+                                    ${localPhone ? `<button type="button" class="copy-btn" onclick="copyPhone('${localPhone}', this)" title="نسخ الرقم">⧉ نسخ</button>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <a href="${phoneFull ? `tel:+${phoneFull}` : '#'}" class="act act-call ${phoneFull ? '' : 'disabled'}">اتصال</a>
+                            <a href="${waFull ? `https://wa.me/${waFull}` : '#'}" target="_blank" class="act act-wa ${waFull ? '' : 'disabled'}">واتساب</a>
+                            <a href="${item.mapUrl}" target="_blank" class="act act-map">الخريطة</a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        window.copyPhone = (phone, btn) => {
+            if (!phone) return;
+            const onSuccess = () => {
+                const orig = btn.innerHTML;
+                btn.classList.add('copied');
+                btn.innerHTML = '✓ تم النسخ';
+                setStatus(`تم نسخ الرقم: ${phone}`, true);
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = orig;
+                }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(phone).then(onSuccess).catch(() => fallbackCopy(phone, onSuccess));
+            } else {
+                fallbackCopy(phone, onSuccess);
+            }
+        };
+
+        function fallbackCopy(text, cb) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); cb(); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        // Area Modal
+        const areaModal = document.getElementById('areaModal');
+        window.openAreaModal = (branchId = null, areaIndex = null) => {
+            populateSelects();
+            if (branchId !== null && areaIndex !== null) {
+                const b = pharmacies.find(x => x.id === branchId);
+                const a = b && b.areas && b.areas[areaIndex];
+                if (!a) return;
+                editingAreaRef = { branchId, areaIndex };
+                document.getElementById('areaModalTitle').textContent = 'تعديل المنطقة';
+                document.getElementById('aAr').value = a.ar;
+                document.getElementById('aEn').value = a.en || '';
+                document.getElementById('aGov').value = a.gov || b.governorate;
+                aBranchSelect.value = b.id;
+            } else {
+                editingAreaRef = null;
+                document.getElementById('areaModalTitle').textContent = 'إضافة منطقة جديدة';
+                document.getElementById('aAr').value = '';
+                document.getElementById('aEn').value = '';
+                document.getElementById('aGov').value = currentGov !== 'all' ? currentGov : 'العاصمة';
+                if (branchFilter.value !== 'all') aBranchSelect.value = branchFilter.value;
+            }
+            areaModal.classList.add('open');
+        };
+
+        document.getElementById('addAreaBtn').addEventListener('click', () => openAreaModal(null, null));
+        document.getElementById('closeAreaModal').addEventListener('click', () => areaModal.classList.remove('open'));
+
+        document.getElementById('saveAreaBtn').addEventListener('click', () => {
+            const ar = document.getElementById('aAr').value.trim();
+            const en = document.getElementById('aEn').value.trim() || ar;
+            const gov = document.getElementById('aGov').value;
+            const targetBranchId = aBranchSelect.value;
+            if (!ar) return setStatus('يرجى إدخال اسم المنطقة بالعربية.', false);
+
+            const targetBranch = pharmacies.find(x => x.id === targetBranchId);
+            if (!targetBranch) return setStatus('يرجى اختيار صيدلية.', false);
+            targetBranch.areas = targetBranch.areas || [];
+
+            if (editingAreaRef) {
+                const oldBranch = pharmacies.find(x => x.id === editingAreaRef.branchId);
+                if (oldBranch && oldBranch.areas[editingAreaRef.areaIndex]) {
+                    oldBranch.areas.splice(editingAreaRef.areaIndex, 1);
+                }
+                targetBranch.areas.push({ ar, en, gov });
+                setStatus('تم تعديل المنطقة.', true);
+            } else {
+                targetBranch.areas.push({ ar, en, gov });
+                setStatus('تمت إضافة المنطقة.', true);
+            }
+            areaModal.classList.remove('open');
+            saveData();
+        });
+
+        window.deleteArea = (branchId, areaIndex) => {
+            const b = pharmacies.find(x => x.id === branchId);
+            if (!b || !b.areas[areaIndex]) return;
+            const name = b.areas[areaIndex].ar;
+            if (!confirm(`حذف منطقة "${name}"`)) return;
+            b.areas.splice(areaIndex, 1);
+            saveData();
+            setStatus('تم حذف المنطقة.', true);
+        };
+
+        // Branch Modal
+        const branchModal = document.getElementById('branchModal');
+        document.getElementById('addBranchBtn').addEventListener('click', () => {
+            document.getElementById('bName').value = '';
+            document.getElementById('bGov').value = 'العاصمة';
+            document.getElementById('bPhone').value = '';
+            branchModal.classList.add('open');
+        });
+        document.getElementById('closeBranchModal').addEventListener('click', () => branchModal.classList.remove('open'));
+        document.getElementById('saveBranchBtn').addEventListener('click', () => {
+            const name = document.getElementById('bName').value.trim();
+            if (!name) return setStatus('يرجى إدخال اسم الصيدلية.', false);
+            const gov = document.getElementById('bGov').value;
+            const phone = normalizeKuwaitPhone(document.getElementById('bPhone').value);
+            pharmacies.unshift({
+                id: String(Date.now()),
+                name,
+                governorate: gov,
+                phone,
+                whatsapp: phone,
+                hours: 'التوصيل متاح',
+                is24h: false,
+                address: 'توزيع مناطق التوصيل',
+                mapUrl: `https://maps.google.com/?q=${encodeURIComponent(name + ', Kuwait')}`,
+                areas: []
+            });
+            branchModal.classList.remove('open');
+            saveData();
+            setStatus('تمت إضافة الصيدلية.', true);
+        });
+
+        // Export / Import / Reset
+        document.getElementById('exportExcelBtn').addEventListener('click', () => {
+            if (typeof XLSX === 'undefined') return setStatus('تعذّر التصدير بدون إنترنت.', false);
+            const rows = getFlatAreasSorted().map(r => ({
+                'المنطقة': r.ar,
+                'English': r.en,
+                'المحافظة': r.gov,
+                'الصيدلية': r.branchName,
+                'رقم الهاتف': r.phone,
+                'واتساب': r.whatsapp
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'المناطق');
+            XLSX.writeFile(wb, 'areas_sorted_directory.xlsx');
+        });
+
+        const fileInput = document.getElementById('fileInput');
+        document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            const applyRows = (rows) => {
+                const map = new Map();
+                rows.forEach(r => {
+                    const name = String(r['الصيدلية'] || r.pharmacy || r.name || '').trim();
+                    if (!name) return;
+                    const gov = String(r['المحافظة'] || r.governorate || r.gov || '').trim();
+                    const ar = String(r['المنطقة'] || r.area || r.ar || '').trim();
+                    const en = String(r['English'] || r.en || '').trim();
+                    const phone = normalizeKuwaitPhone(r['رقم الهاتف'] || r.phone || '');
+                    const whatsapp = normalizeKuwaitPhone(r['واتساب'] || r.whatsapp || phone);
+
+                    if (!map.has(name)) {
+                        map.set(name, {
+                            id: String(map.size + 1),
+                            name,
+                            governorate: gov || 'الكويت',
+                            phone,
+                            whatsapp,
+                            hours: 'التوصيل متاح',
+                            is24h: false,
+                            address: 'توزيع مناطق التوصيل',
+                            mapUrl: `https://maps.google.com/?q=${encodeURIComponent(name + ', Kuwait')}`,
+                            areas: []
+                        });
+                    }
+                    const item = map.get(name);
+                    if (phone && !item.phone) item.phone = phone;
+                    if (whatsapp && !item.whatsapp) item.whatsapp = whatsapp;
+                    if (ar || en) item.areas.push({ ar: ar || en, en: en || ar, gov: gov || item.governorate });
+                });
+                pharmacies = Array.from(map.values());
+                saveData();
+                setStatus(`تم استيراد ${pharmacies.length} فرعاً.`, true);
+            };
+
+            if (ext === 'json') {
+                const fr = new FileReader();
+                fr.onload = (ev) => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        if (Array.isArray(data) && data.length && data[0].areas) {
+                            pharmacies = data;
+                            saveData();
+                            setStatus(`تم استيراد ${data.length} فرعاً من JSON.`, true);
+                        } else {
+                            applyRows(Array.isArray(data) ? data : [data]);
+                        }
+                    } catch { setStatus('خطأ في قراءة JSON.', false); }
+                };
+                fr.readAsText(file, 'utf-8');
+            } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+                const fr = new FileReader();
+                fr.onload = (ev) => {
+                    try {
+                        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                        applyRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]));
+                    } catch { setStatus('خطأ في قراءة Excel/CSV.', false); }
+                };
+                fr.readAsArrayBuffer(file);
+            }
+            fileInput.value = '';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (!confirm('استعادة البيانات والأرقام الافتراضية؟')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            pharmacies = JSON.parse(JSON.stringify(defaultPharmacies));
+            saveData();
+            setStatus('تمت استعادة البيانات الافتراضية.', true);
+        });
+
+        pills.forEach(p => p.addEventListener('click', () => {
+            pills.forEach(x => x.classList.remove('active'));
+            p.classList.add('active');
+            currentGov = p.dataset.gov;
+            render();
+        }));
+
+        searchInput.addEventListener('input', render);
+        branchFilter.addEventListener('change', render);
+
+        populateSelects();
+        updateKpis();
+        render();
+    </script>
+</body>
+</html>
