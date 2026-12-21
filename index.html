@@ -6,6 +6,7 @@
     <title>دليل المناطق والصيدليات (الكويت)</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             /* Gradient-led palette (last/latest gradient theme) */
@@ -128,6 +129,27 @@
         }
         .brand-mark::before { width: 12px; height: 4px; }
         .brand-mark::after { width: 4px; height: 12px; }
+
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f59e0b;
+        }
+        .sync-dot.online { background: #10b981; box-shadow: 0 0 8px #10b981; }
+        .sync-dot.offline { background: #ef4444; }
 
         .theme-toggle {
             background: rgba(255, 255, 255, 0.14);
@@ -493,7 +515,10 @@
                     <span class="brand-mark" aria-hidden="true"></span>
                     <span>دليل المناطق — الكويت</span>
                 </div>
-                <button type="button" class="theme-toggle" id="themeToggle">الوضع الليلي</button>
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                    <span class="sync-badge" id="syncBadge"><span class="sync-dot" id="syncDot"></span><span id="syncText">جارٍ التحقق...</span></span>
+                    <button type="button" class="theme-toggle" id="themeToggle">الوضع الليلي</button>
+                </div>
             </div>
             <h1>دليل المناطق والصيدليات المرتب حسب المنطقة</h1>
             <p>كل بطاقة تمثل منطقة توصيل مرتبة أبجدياً مع الصيدلية المسؤولة ورقم الهاتف وأزرار الاتصال والواتساب والخريطة.</p>
@@ -604,7 +629,25 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'areas_directory_grad_v1';
+        // ============================================================
+        // 1) إعدادات Supabase — ضع بيانات مشروعك هنا قبل الرفع
+        // ============================================================
+        const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
+        const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+        const TABLE_NAME = 'pharmacy_areas';
+
+        const isSupabaseConfigured =
+            SUPABASE_URL &&
+            !SUPABASE_URL.includes('YOUR-PROJECT') &&
+            SUPABASE_ANON_KEY &&
+            !SUPABASE_ANON_KEY.includes('YOUR-ANON-KEY') &&
+            typeof window.supabase !== 'undefined';
+
+        const db = isSupabaseConfigured
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+            : null;
+
+        const CACHE_KEY = 'areas_cloud_cache_v1';
         const THEME_KEY = 'areas_theme_grad_v1';
         const defaultPharmacies = [
         {
@@ -1537,27 +1580,28 @@
             return digits;
         }
 
-        function loadData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed;
-                }
-            } catch (e) {}
-            return JSON.parse(JSON.stringify(defaultPharmacies));
+        function flattenPharmaciesToRows(list) {
+            const rows = [];
+            (list || []).forEach(b => {
+                (b.areas || []).forEach(a => {
+                    rows.push({
+                        branch_id: String(b.id),
+                        branch_name: b.name,
+                        governorate: a.gov || b.governorate || 'العاصمة',
+                        area_ar: a.ar,
+                        area_en: a.en || a.ar,
+                        phone: normalizeKuwaitPhone(b.phone),
+                        whatsapp: normalizeKuwaitPhone(b.whatsapp || b.phone),
+                        map_url: b.mapUrl || `https://maps.google.com/?q=${encodeURIComponent(a.ar + ', Kuwait')}`
+                    });
+                });
+            });
+            return rows;
         }
 
-        function saveData() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(pharmacies));
-            populateSelects();
-            updateKpis();
-            render();
-        }
-
-        let pharmacies = loadData();
+        let rowsData = [];
         let currentGov = 'all';
-        let editingAreaRef = null; // { branchId, areaIndex }
+        let editingRowId = null;
 
         const grid = document.getElementById('grid');
         const searchInput = document.getElementById('searchInput');
@@ -1568,6 +1612,13 @@
         const kpiBranches = document.getElementById('kpiBranches');
         const pills = document.querySelectorAll('.pill');
         const statusBanner = document.getElementById('statusBanner');
+        const syncDot = document.getElementById('syncDot');
+        const syncText = document.getElementById('syncText');
+
+        function setSyncState(state, text) {
+            syncDot.className = 'sync-dot ' + state;
+            syncText.textContent = text;
+        }
 
         function setStatus(msg, ok) {
             statusBanner.textContent = msg;
@@ -1585,86 +1636,154 @@
             applyTheme(!document.body.classList.contains('dark'))
         );
 
+        function getBranches() {
+            const map = new Map();
+            rowsData.forEach(r => {
+                if (!map.has(r.branch_id)) {
+                    map.set(r.branch_id, {
+                        id: r.branch_id,
+                        name: r.branch_name,
+                        governorate: r.governorate,
+                        phone: r.phone || '',
+                        whatsapp: r.whatsapp || r.phone || '',
+                        map_url: r.map_url || ''
+                    });
+                }
+            });
+            return Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
+        }
+
         function populateSelects() {
             const prev = branchFilter.value;
-            const opts = pharmacies.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-            branchFilter.innerHTML = `<option value="all">جميع الصيدليات (${pharmacies.length})</option>` + opts;
+            const branches = getBranches();
+            const opts = branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            branchFilter.innerHTML = `<option value="all">جميع الصيدليات (${branches.length})</option>` + opts;
             if ([...branchFilter.options].some(o => o.value === prev)) branchFilter.value = prev;
             aBranchSelect.innerHTML = opts;
         }
 
-        function getFlatAreasSorted() {
-            const list = [];
-            pharmacies.forEach(b => {
-                (b.areas || []).forEach((a, idx) => {
-                    list.push({
-                        branchId: b.id,
-                        branchName: b.name,
-                        phone: b.phone || '',
-                        whatsapp: b.whatsapp || b.phone || '',
-                        mapUrl: b.mapUrl || `https://maps.google.com/?q=${encodeURIComponent(a.ar + ', Kuwait')}`,
-                        areaIndex: idx,
-                        ar: a.ar,
-                        en: a.en || a.ar,
-                        gov: a.gov || b.governorate
-                    });
-                });
-            });
-            return list.sort((x, y) => x.ar.localeCompare(y.ar, 'ar'));
+        function updateKpis() {
+            kpiAreas.textContent = `${rowsData.length} منطقة`;
+            kpiBranches.textContent = `${getBranches().length} فروع`;
         }
 
-        function updateKpis() {
-            const totalAreas = pharmacies.reduce((s, b) => s + (b.areas ? b.areas.length : 0), 0);
-            kpiAreas.textContent = `${totalAreas} منطقة`;
-            kpiBranches.textContent = `${pharmacies.length} فروع`;
+        function saveCache(rows) {
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(rows)); } catch (e) {}
+        }
+
+        function loadCache() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length) return parsed;
+                }
+            } catch (e) {}
+            return flattenPharmaciesToRows(defaultPharmacies).map((r, i) => ({ ...r, id: 'local-' + (i + 1) }));
+        }
+
+        // جلب البيانات من Supabase (مع احتياطي localStorage عند غياب الاتصال أو قبل وضع المفاتيح)
+        async function loadData() {
+            if (!db) {
+                rowsData = loadCache();
+                setSyncState('', 'وضع محلي (أضف مفاتيح Supabase)');
+                populateSelects();
+                updateKpis();
+                render();
+                return;
+            }
+            try {
+                const { data, error } = await db
+                    .from(TABLE_NAME)
+                    .select('*')
+                    .order('area_ar', { ascending: true });
+                if (error) throw error;
+
+                if (!data || !data.length) {
+                    // أول تشغيل: ارفع البيانات الافتراضية تلقائياً للجدول
+                    const seed = flattenPharmaciesToRows(defaultPharmacies);
+                    const { data: inserted, error: seedErr } = await db
+                        .from(TABLE_NAME)
+                        .insert(seed)
+                        .select();
+                    if (seedErr) throw seedErr;
+                    rowsData = inserted || [];
+                    setStatus('تم رفع البيانات الافتراضية إلى Supabase بنجاح.', true);
+                } else {
+                    rowsData = data;
+                }
+                saveCache(rowsData);
+                setSyncState('online', 'متصل ومزامنة فورية');
+            } catch (err) {
+                console.error(err);
+                rowsData = loadCache();
+                setSyncState('offline', 'غير متصل — نسخة مؤقتة');
+                setStatus('تعذّر الاتصال بـ Supabase، يتم عرض النسخة الاحتياطية.', false);
+            }
+            populateSelects();
+            updateKpis();
+            render();
+        }
+
+        // بث مباشر لأي تغيير من أي جهاز
+        function subscribeRealtime() {
+            if (!db) return;
+            db.channel('areas-live')
+                .on('postgres_changes', { event: '*', schema: 'public', table: TABLE_NAME }, () => {
+                    loadData();
+                })
+                .subscribe();
         }
 
         function render() {
             const q = searchInput.value.trim().toLowerCase();
             const selBranch = branchFilter.value;
 
-            const rows = getFlatAreasSorted().filter(item => {
-                if (selBranch !== 'all' && item.branchId !== selBranch) return false;
-                if (currentGov !== 'all' && item.gov !== currentGov) return false;
-                if (!q) return true;
-                return (
-                    item.ar.toLowerCase().includes(q) ||
-                    item.en.toLowerCase().includes(q) ||
-                    item.gov.toLowerCase().includes(q) ||
-                    item.branchName.toLowerCase().includes(q) ||
-                    String(item.phone).includes(q)
-                );
-            });
+            const filtered = [...rowsData]
+                .sort((a, b) => String(a.area_ar || '').localeCompare(String(b.area_ar || ''), 'ar'))
+                .filter(item => {
+                    if (selBranch !== 'all' && String(item.branch_id) !== selBranch) return false;
+                    if (currentGov !== 'all' && item.governorate !== currentGov) return false;
+                    if (!q) return true;
+                    return (
+                        String(item.area_ar || '').toLowerCase().includes(q) ||
+                        String(item.area_en || '').toLowerCase().includes(q) ||
+                        String(item.governorate || '').toLowerCase().includes(q) ||
+                        String(item.branch_name || '').toLowerCase().includes(q) ||
+                        String(item.phone || '').includes(q)
+                    );
+                });
 
-            resultsCount.textContent = `${rows.length} منطقة`;
+            resultsCount.textContent = `${filtered.length} منطقة`;
 
-            if (!rows.length) {
+            if (!filtered.length) {
                 grid.innerHTML = `<div class="empty">لا توجد مناطق مطابقة لبحثك حالياً.</div>`;
                 return;
             }
 
-            grid.innerHTML = rows.map(item => {
+            grid.innerHTML = filtered.map(item => {
                 const phoneFull = normalizeKuwaitPhone(item.phone);
                 const waFull = normalizeKuwaitPhone(item.whatsapp || phoneFull);
                 const localPhone = phoneFull.startsWith('965') ? phoneFull.slice(3) : phoneFull;
                 const phoneText = localPhone || 'غير محدد';
 
-                const match = String(item.branchName || '').match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-                const branchLabel = match ? match[1].trim() : item.branchName;
-                const branchNum = match ? match[2].trim() : item.branchId;
+                const match = String(item.branch_name || '').match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+                const branchLabel = match ? match[1].trim() : item.branch_name;
+                const branchNum = match ? match[2].trim() : item.branch_id;
+                const mapHref = item.map_url || `https://maps.google.com/?q=${encodeURIComponent(item.area_ar + ', Kuwait')}`;
 
                 return `
                     <article class="card">
                         <div>
                             <div class="card-top">
                                 <div>
-                                    <h2 class="area-title">${item.ar}</h2>
-                                    <div class="area-sub">${item.en}</div>
+                                    <h2 class="area-title">${item.area_ar}</h2>
+                                    <div class="area-sub">${item.area_en || item.area_ar}</div>
                                 </div>
                                 <div class="card-tools">
-                                    <span class="gov-highlight">المحافظة: ${item.gov}</span>
-                                    <button type="button" class="icon-btn" onclick="openAreaModal('${item.branchId}', ${item.areaIndex})">تعديل</button>
-                                    <button type="button" class="icon-btn del" onclick="deleteArea('${item.branchId}', ${item.areaIndex})">حذف</button>
+                                    <span class="gov-highlight">المحافظة: ${item.governorate}</span>
+                                    <button type="button" class="icon-btn" onclick="openAreaModal('${item.id}')">تعديل</button>
+                                    <button type="button" class="icon-btn del" onclick="deleteArea('${item.id}')">حذف</button>
                                 </div>
                             </div>
                             <div class="pharmacy-box">
@@ -1684,7 +1803,7 @@
                         <div class="actions">
                             <a href="${phoneFull ? `tel:+${phoneFull}` : '#'}" class="act act-call ${phoneFull ? '' : 'disabled'}">اتصال</a>
                             <a href="${waFull ? `https://wa.me/${waFull}` : '#'}" target="_blank" class="act act-wa ${waFull ? '' : 'disabled'}">واتساب</a>
-                            <a href="${item.mapUrl}" target="_blank" class="act act-map">الخريطة</a>
+                            <a href="${mapHref}" target="_blank" class="act act-map">الخريطة</a>
                         </div>
                     </article>
                 `;
@@ -1719,22 +1838,21 @@
             document.body.removeChild(ta);
         }
 
-        // Area Modal
+        // Modal: Add / Edit Area
         const areaModal = document.getElementById('areaModal');
-        window.openAreaModal = (branchId = null, areaIndex = null) => {
+        window.openAreaModal = (rowId = null) => {
             populateSelects();
-            if (branchId !== null && areaIndex !== null) {
-                const b = pharmacies.find(x => x.id === branchId);
-                const a = b && b.areas && b.areas[areaIndex];
-                if (!a) return;
-                editingAreaRef = { branchId, areaIndex };
+            if (rowId) {
+                const row = rowsData.find(x => String(x.id) === String(rowId));
+                if (!row) return;
+                editingRowId = row.id;
                 document.getElementById('areaModalTitle').textContent = 'تعديل المنطقة';
-                document.getElementById('aAr').value = a.ar;
-                document.getElementById('aEn').value = a.en || '';
-                document.getElementById('aGov').value = a.gov || b.governorate;
-                aBranchSelect.value = b.id;
+                document.getElementById('aAr').value = row.area_ar;
+                document.getElementById('aEn').value = row.area_en || '';
+                document.getElementById('aGov').value = row.governorate;
+                aBranchSelect.value = row.branch_id;
             } else {
-                editingAreaRef = null;
+                editingRowId = null;
                 document.getElementById('areaModalTitle').textContent = 'إضافة منطقة جديدة';
                 document.getElementById('aAr').value = '';
                 document.getElementById('aEn').value = '';
@@ -1744,46 +1862,85 @@
             areaModal.classList.add('open');
         };
 
-        document.getElementById('addAreaBtn').addEventListener('click', () => openAreaModal(null, null));
+        document.getElementById('addAreaBtn').addEventListener('click', () => openAreaModal(null));
         document.getElementById('closeAreaModal').addEventListener('click', () => areaModal.classList.remove('open'));
 
-        document.getElementById('saveAreaBtn').addEventListener('click', () => {
-            const ar = document.getElementById('aAr').value.trim();
-            const en = document.getElementById('aEn').value.trim() || ar;
-            const gov = document.getElementById('aGov').value;
-            const targetBranchId = aBranchSelect.value;
-            if (!ar) return setStatus('يرجى إدخال اسم المنطقة بالعربية.', false);
+        document.getElementById('saveAreaBtn').addEventListener('click', async () => {
+            const area_ar = document.getElementById('aAr').value.trim();
+            const area_en = document.getElementById('aEn').value.trim() || area_ar;
+            const governorate = document.getElementById('aGov').value;
+            const branch_id = aBranchSelect.value;
+            if (!area_ar) return setStatus('يرجى إدخال اسم المنطقة بالعربية.', false);
 
-            const targetBranch = pharmacies.find(x => x.id === targetBranchId);
-            if (!targetBranch) return setStatus('يرجى اختيار صيدلية.', false);
-            targetBranch.areas = targetBranch.areas || [];
+            const branch = getBranches().find(b => String(b.id) === String(branch_id));
+            if (!branch) return setStatus('يرجى اختيار صيدلية.', false);
 
-            if (editingAreaRef) {
-                const oldBranch = pharmacies.find(x => x.id === editingAreaRef.branchId);
-                if (oldBranch && oldBranch.areas[editingAreaRef.areaIndex]) {
-                    oldBranch.areas.splice(editingAreaRef.areaIndex, 1);
+            const payload = {
+                branch_id: String(branch.id),
+                branch_name: branch.name,
+                governorate,
+                area_ar,
+                area_en,
+                phone: normalizeKuwaitPhone(branch.phone),
+                whatsapp: normalizeKuwaitPhone(branch.whatsapp || branch.phone),
+                map_url: branch.map_url || `https://maps.google.com/?q=${encodeURIComponent(area_ar + ', Kuwait')}`,
+                updated_at: new Date().toISOString()
+            };
+
+            if (db) {
+                try {
+                    if (editingRowId) {
+                        const { error } = await db.from(TABLE_NAME).update(payload).eq('id', editingRowId);
+                        if (error) throw error;
+                        setStatus('تم تعديل المنطقة ومزامنتها على كل الأجهزة.', true);
+                    } else {
+                        const { error } = await db.from(TABLE_NAME).insert([payload]);
+                        if (error) throw error;
+                        setStatus('تمت إضافة المنطقة ومزامنتها على كل الأجهزة.', true);
+                    }
+                    areaModal.classList.remove('open');
+                    await loadData();
+                } catch (err) {
+                    setStatus('فشل الحفظ في Supabase: ' + err.message, false);
                 }
-                targetBranch.areas.push({ ar, en, gov });
-                setStatus('تم تعديل المنطقة.', true);
             } else {
-                targetBranch.areas.push({ ar, en, gov });
-                setStatus('تمت إضافة المنطقة.', true);
+                if (editingRowId) {
+                    const idx = rowsData.findIndex(x => String(x.id) === String(editingRowId));
+                    if (idx >= 0) rowsData[idx] = { ...rowsData[idx], ...payload };
+                    setStatus('تم تعديل المنطقة محلياً.', true);
+                } else {
+                    rowsData.push({ ...payload, id: 'local-' + Date.now() });
+                    setStatus('تمت إضافة المنطقة محلياً.', true);
+                }
+                saveCache(rowsData);
+                areaModal.classList.remove('open');
+                populateSelects(); updateKpis(); render();
             }
-            areaModal.classList.remove('open');
-            saveData();
         });
 
-        window.deleteArea = (branchId, areaIndex) => {
-            const b = pharmacies.find(x => x.id === branchId);
-            if (!b || !b.areas[areaIndex]) return;
-            const name = b.areas[areaIndex].ar;
-            if (!confirm(`حذف منطقة "${name}"`)) return;
-            b.areas.splice(areaIndex, 1);
-            saveData();
-            setStatus('تم حذف المنطقة.', true);
+        window.deleteArea = async (rowId) => {
+            const row = rowsData.find(x => String(x.id) === String(rowId));
+            if (!row) return;
+            if (!confirm(`حذف منطقة "${row.area_ar}"؟`)) return;
+
+            if (db) {
+                try {
+                    const { error } = await db.from(TABLE_NAME).delete().eq('id', rowId);
+                    if (error) throw error;
+                    setStatus('تم حذف المنطقة من كل الأجهزة.', true);
+                    await loadData();
+                } catch (err) {
+                    setStatus('فشل الحذف في Supabase: ' + err.message, false);
+                }
+            } else {
+                rowsData = rowsData.filter(x => String(x.id) !== String(rowId));
+                saveCache(rowsData);
+                populateSelects(); updateKpis(); render();
+                setStatus('تم حذف المنطقة محلياً.', true);
+            }
         };
 
-        // Branch Modal
+        // Modal: Add Pharmacy
         const branchModal = document.getElementById('branchModal');
         document.getElementById('addBranchBtn').addEventListener('click', () => {
             document.getElementById('bName').value = '';
@@ -1792,36 +1949,50 @@
             branchModal.classList.add('open');
         });
         document.getElementById('closeBranchModal').addEventListener('click', () => branchModal.classList.remove('open'));
-        document.getElementById('saveBranchBtn').addEventListener('click', () => {
+        document.getElementById('saveBranchBtn').addEventListener('click', async () => {
             const name = document.getElementById('bName').value.trim();
             if (!name) return setStatus('يرجى إدخال اسم الصيدلية.', false);
             const gov = document.getElementById('bGov').value;
             const phone = normalizeKuwaitPhone(document.getElementById('bPhone').value);
-            pharmacies.unshift({
-                id: String(Date.now()),
-                name,
+            const payload = {
+                branch_id: String(Date.now()),
+                branch_name: name,
                 governorate: gov,
+                area_ar: name,
+                area_en: name,
                 phone,
                 whatsapp: phone,
-                hours: 'التوصيل متاح',
-                is24h: false,
-                address: 'توزيع مناطق التوصيل',
-                mapUrl: `https://maps.google.com/?q=${encodeURIComponent(name + ', Kuwait')}`,
-                areas: []
-            });
-            branchModal.classList.remove('open');
-            saveData();
-            setStatus('تمت إضافة الصيدلية.', true);
+                map_url: `https://maps.google.com/?q=${encodeURIComponent(name + ', Kuwait')}`,
+                updated_at: new Date().toISOString()
+            };
+
+            if (db) {
+                try {
+                    const { error } = await db.from(TABLE_NAME).insert([payload]);
+                    if (error) throw error;
+                    branchModal.classList.remove('open');
+                    setStatus('تمت إضافة الصيدلية ومزامنتها على كل الأجهزة.', true);
+                    await loadData();
+                } catch (err) {
+                    setStatus('فشل إضافة الصيدلية: ' + err.message, false);
+                }
+            } else {
+                rowsData.push({ ...payload, id: 'local-' + Date.now() });
+                saveCache(rowsData);
+                branchModal.classList.remove('open');
+                populateSelects(); updateKpis(); render();
+                setStatus('تمت إضافة الصيدلية محلياً.', true);
+            }
         });
 
-        // Export / Import / Reset
+        // Export Excel
         document.getElementById('exportExcelBtn').addEventListener('click', () => {
             if (typeof XLSX === 'undefined') return setStatus('تعذّر التصدير بدون إنترنت.', false);
-            const rows = getFlatAreasSorted().map(r => ({
-                'المنطقة': r.ar,
-                'English': r.en,
-                'المحافظة': r.gov,
-                'الصيدلية': r.branchName,
+            const rows = rowsData.map(r => ({
+                'المنطقة': r.area_ar,
+                'English': r.area_en,
+                'المحافظة': r.governorate,
+                'الصيدلية': r.branch_name,
                 'رقم الهاتف': r.phone,
                 'واتساب': r.whatsapp
             }));
@@ -1831,61 +2002,62 @@
             XLSX.writeFile(wb, 'areas_sorted_directory.xlsx');
         });
 
+        // Import Excel / JSON
         const fileInput = document.getElementById('fileInput');
         document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
-
         fileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
             const ext = file.name.split('.').pop().toLowerCase();
 
-            const applyRows = (rows) => {
-                const map = new Map();
-                rows.forEach(r => {
-                    const name = String(r['الصيدلية'] || r.pharmacy || r.name || '').trim();
-                    if (!name) return;
-                    const gov = String(r['المحافظة'] || r.governorate || r.gov || '').trim();
-                    const ar = String(r['المنطقة'] || r.area || r.ar || '').trim();
-                    const en = String(r['English'] || r.en || '').trim();
-                    const phone = normalizeKuwaitPhone(r['رقم الهاتف'] || r.phone || '');
-                    const whatsapp = normalizeKuwaitPhone(r['واتساب'] || r.whatsapp || phone);
-
-                    if (!map.has(name)) {
-                        map.set(name, {
-                            id: String(map.size + 1),
-                            name,
-                            governorate: gov || 'الكويت',
-                            phone,
-                            whatsapp,
-                            hours: 'التوصيل متاح',
-                            is24h: false,
-                            address: 'توزيع مناطق التوصيل',
-                            mapUrl: `https://maps.google.com/?q=${encodeURIComponent(name + ', Kuwait')}`,
-                            areas: []
-                        });
+            const pushImported = async (importedRows) => {
+                if (!importedRows.length) return setStatus('الملف لا يحتوي على صفوف صالحة.', false);
+                if (db) {
+                    try {
+                        const { error } = await db.from(TABLE_NAME).insert(importedRows);
+                        if (error) throw error;
+                        setStatus(`تم استيراد ${importedRows.length} سجل إلى Supabase.`, true);
+                        await loadData();
+                    } catch (err) {
+                        setStatus('خطأ أثناء الاستيراد إلى Supabase: ' + err.message, false);
                     }
-                    const item = map.get(name);
-                    if (phone && !item.phone) item.phone = phone;
-                    if (whatsapp && !item.whatsapp) item.whatsapp = whatsapp;
-                    if (ar || en) item.areas.push({ ar: ar || en, en: en || ar, gov: gov || item.governorate });
-                });
-                pharmacies = Array.from(map.values());
-                saveData();
-                setStatus(`تم استيراد ${pharmacies.length} فرعاً.`, true);
+                } else {
+                    rowsData = rowsData.concat(importedRows.map((r, i) => ({ ...r, id: 'imp-' + Date.now() + '-' + i })));
+                    saveCache(rowsData);
+                    populateSelects(); updateKpis(); render();
+                    setStatus(`تم استيراد ${importedRows.length} سجل محلياً.`, true);
+                }
             };
+
+            const mapRows = (rawRows) => rawRows.map(r => {
+                const branch_name = String(r['الصيدلية'] || r.pharmacy || r.branch_name || r.name || '').trim();
+                const area_ar = String(r['المنطقة'] || r.area || r.area_ar || r.ar || '').trim();
+                const area_en = String(r['English'] || r.area_en || r.en || area_ar).trim();
+                const governorate = String(r['المحافظة'] || r.governorate || r.gov || 'العاصمة').trim();
+                const phone = normalizeKuwaitPhone(r['رقم الهاتف'] || r.phone || '');
+                const whatsapp = normalizeKuwaitPhone(r['واتساب'] || r.whatsapp || phone);
+                if (!branch_name || !area_ar) return null;
+                return {
+                    branch_id: String(r.branch_id || branch_name),
+                    branch_name,
+                    governorate,
+                    area_ar,
+                    area_en,
+                    phone,
+                    whatsapp,
+                    map_url: r.map_url || `https://maps.google.com/?q=${encodeURIComponent(area_ar + ', Kuwait')}`
+                };
+            }).filter(Boolean);
 
             if (ext === 'json') {
                 const fr = new FileReader();
                 fr.onload = (ev) => {
                     try {
                         const data = JSON.parse(ev.target.result);
-                        if (Array.isArray(data) && data.length && data[0].areas) {
-                            pharmacies = data;
-                            saveData();
-                            setStatus(`تم استيراد ${data.length} فرعاً من JSON.`, true);
-                        } else {
-                            applyRows(Array.isArray(data) ? data : [data]);
-                        }
+                        const rows = (Array.isArray(data) && data.length && data[0].areas)
+                            ? flattenPharmaciesToRows(data)
+                            : mapRows(Array.isArray(data) ? data : [data]);
+                        pushImported(rows);
                     } catch { setStatus('خطأ في قراءة JSON.', false); }
                 };
                 fr.readAsText(file, 'utf-8');
@@ -1894,7 +2066,7 @@
                 fr.onload = (ev) => {
                     try {
                         const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-                        applyRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]));
+                        pushImported(mapRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]])));
                     } catch { setStatus('خطأ في قراءة Excel/CSV.', false); }
                 };
                 fr.readAsArrayBuffer(file);
@@ -1902,12 +2074,12 @@
             fileInput.value = '';
         });
 
-        document.getElementById('resetBtn').addEventListener('click', () => {
-            if (!confirm('استعادة البيانات والأرقام الافتراضية؟')) return;
-            localStorage.removeItem(STORAGE_KEY);
-            pharmacies = JSON.parse(JSON.stringify(defaultPharmacies));
-            saveData();
-            setStatus('تمت استعادة البيانات الافتراضية.', true);
+        // Reset cache / reload
+        document.getElementById('resetBtn').addEventListener('click', async () => {
+            if (!confirm('إعادة تحميل البيانات من المصدر؟')) return;
+            localStorage.removeItem(CACHE_KEY);
+            await loadData();
+            setStatus('تم تحديث البيانات.', true);
         });
 
         pills.forEach(p => p.addEventListener('click', () => {
@@ -1920,9 +2092,7 @@
         searchInput.addEventListener('input', render);
         branchFilter.addEventListener('change', render);
 
-        populateSelects();
-        updateKpis();
-        render();
+        loadData().then(() => subscribeRealtime());
     </script>
 </body>
 </html>
